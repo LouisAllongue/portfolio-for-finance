@@ -1,0 +1,4 @@
+viewer/node_modules/
+viewer/dist/
+__pycache__/
+momentum.json
