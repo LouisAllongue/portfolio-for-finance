@@ -41,3 +41,5 @@ export_results("My strategy", runs, "my_strategy.json")
 ## View results
 
 From `viewer/`, run `npm install` and `npm run dev`, then open the local URL printed by Vite. The page starts with the notebook's 1980–1999 composite. Choose a cost scenario or open a JSON file produced by `export_results` to inspect another strategy. Uploaded files are processed in the browser. Rerunning the notebook refreshes the bundled baseline.
+
+The overview, distribution, path and ranking panels adapt the [Prosperity 4 Monte Carlo visualizer](https://github.com/chrispyroberts/imc-prosperity-4/tree/fac270e7ca2c41a396c2ecd06ab9c2b89c405dfe/visualizer/src/pages/montecarlo) to historical monthly returns. The histogram and best/worst months use the selected cost scenario. The path chart compounds 500 reproducible circular block-bootstrap samples over 60 months. Each block contains up to 12 consecutive monthly net returns. The simulated range depends on the historical sample and block length.

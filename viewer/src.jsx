@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {scenario} from './scenario.js';
+import {Research} from './Research.jsx';
 import './style.css';
 
 function readReport(data) {
@@ -46,6 +47,7 @@ function App(){
  <div className="metrics">{[['Annualized Sharpe',sd>0?(Math.sqrt(12)*mean/sd).toFixed(2):'—'],['Mean monthly return',pct(mean)],['Maximum drawdown',pct(Math.min(...rows.map(m=>m.drawdown)))],['Monthly traded / NAV',avg(rows.map(m=>m.traded)).toFixed(2)+'×']].map(([label,v])=><div key={label}><small>{label}</small><strong>{v}</strong></div>)}</div>
  <section className="panel"><div className="bar"><h2>Portfolio performance</h2><div className="switch">{['Equity','Drawdown'].map(v=><button key={v} aria-pressed={mode===v} onClick={()=>setMode(v)}>{v}</button>)}</div></div>
  <Chart rows={rows} drawdown={mode==='Drawdown'}/><footer>{result.exact?'Engine replay':'Estimate using turnover and positions from the '+result.reference+' bp replay'} · {rate} bp · {rows.length} monthly observations{mode==='Equity'?' · logarithmic scale':''}</footer></section>
+ <Research rows={rows}/>
  <section className="panel"><div className="bar"><h2>Monthly ledger</h2><small>Latest month first</small></div><div className="scroll"><table><thead><tr>{['Month','Gross return','Trading cost','Net return','Traded / NAV','Equity'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{[...rows].reverse().map(m=><tr key={m.end}><td>{m.end}</td><td>{pct(m.gross)}</td><td>{pct(m.cost)}</td><td className={m.net<0?'negative':'positive'}>{pct(m.net)}</td><td>{m.traded.toFixed(2)}×</td><td>{m.equity.toFixed(2)}×</td></tr>)}</tbody></table></div></section></>}</>}</main></>
 }
 createRoot(document.getElementById('root')).render(<App/>)
