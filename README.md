@@ -32,14 +32,59 @@ Run the monthly engine from the repository root. Start with `python example_stra
 | Costs and calendar | `costs=(0, 10, 50)` in basis points per dollar bought or sold. Dates delimit realized return months, inclusive. Supply a complete monthly evaluation window. Entries, exits and rebalancing execute monthly. Daily signals must be aggregated to formation dates upstream. |
 | Result | A dictionary keyed by cost rate. Each value is a monthly ledger with gross/net excess returns, cost, two-sided traded value divided by opening equity, equity, and position counts. Drift uses excess returns with zero assumed cash accrual. |
 
+### Run a strategy end to end
+
+From the repository root, `python example_strategy.py` writes `momentum.json`. The equivalent Python call below lets you choose the exact costs to replay. Replace `Momentum` with your own class and give its export a distinct name and filename.
+
 ```python
-runs = run_monthly(panel, MyStrategy, "1980-01-31", "1999-12-31",
-                   costs=(0, 5, 25), refit_months=60)
-export_results("My strategy", runs, "my_strategy.json")
+import os
+from datetime import date
+from pathlib import Path
+import pandas as pd
+from backtester import TARGET, export_results, run_monthly
+from example_strategy import Momentum
+
+data = Path(os.environ.get("CTF_DATA_DIR", "public-ctf-data"))
+panel = pd.read_parquet(
+    data / "ctff_chars.parquet",
+    columns=["id", "eom", "eom_ret", TARGET, *Momentum.features],
+    filters=[("eom_ret", "<", date(2000, 1, 1))],
+)
+runs = run_monthly(
+    panel, Momentum, start="1980-01-31", end="1999-12-31",
+    costs=(0, 7.5, 10, 50), refit_months=None, max_gross=1.0,
+)
+export_results("Long-only momentum", runs, "momentum.json")
 ```
+
+### What a strategy sees each month
+
+For the January 1980 return, the first decision is on **December 31, 1979**. The engine passes the December characteristics to `run(state)`. A fitted strategy can train on rows whose `eom_ret` is December 31 or earlier. The engine then applies January returns to the weights the strategy returned. Construct predictors using information available on the formation date. Fit scalers, imputers, feature selection and model coefficients inside the historical training window. Filtering a feature cross-section on next month's realized return would leak future information.
+
+- **Pairs trading.** Store selected IDs and hedge ratios on the strategy instance. Compute entries and exits in `run` and return signed weights for both legs each month. Combine overlapping pairs into one weight per stock ID. Handle missing legs explicitly. Returning an empty Series closes the portfolio. Execution occurs at monthly rebalances.
+- **Machine learning.** Declare predictor columns on the class. In `fit`, learn preprocessing and model parameters from `history`, using `history[TARGET]` as the label. In `run`, transform `state.features`, predict scores and convert those scores to finite portfolio weights. Preserve stock IDs when converting model arrays back into a Series. Seed stochastic models so cost scenarios are comparable.
+- **Walk-forward baseline.** The notebook performs its own expanding-window feature selection every five years and passes the resulting score to `Replay.step`. New strategies can use `run_monthly` for scheduling. For a strict frozen test, fit once through December 1999, pass `refit_months=None` and keep learned parameters fixed inside `run`. Historical rows visible at each later decision continue to expand.
+
+### How to check the accounting
+
+Each account starts at equity 1 with zero holdings. Weights are fractions of opening equity. The engine lines up target and drifted weights by stock ID, counting entries, rebalances and exits from the eligible universe. The final ledger row marks open holdings to market.
+
+| Ledger field | Calculation |
+|---|---|
+| `traded` | Sum of absolute changes from drifted weights to target weights. Opening a +1 long leg and a −1 short leg gives 2.0. |
+| `gross` | Sum of target weights times realized stock excess returns. |
+| `cost` | `traded * bps / 10_000`. At 10 bp, opening both legs costs 0.002, or 0.20% of opening equity. |
+| `net`, `equity` | `net = gross - cost`. Closing equity equals opening equity times `1 + net`. |
+| Next month's holdings | For each stock, `weight * (1 + stock_excess_return) / (1 + net)`. This uses the engine's zero-cash-rate drift approximation. |
+
+A nonzero position requires a finite realized return. The engine raises on missing evaluation months, ineligible or duplicate output IDs, exposure breaches or exhausted equity. Cash is represented by unused portfolio capacity. Short weights assume borrow availability.
+
+### Export contract and dashboard naming
+
+`export_results(display_name, runs, path)` writes a version 1 JSON object with `strategy` (the exact chart title) and `runs` (one entry per cost rate). Each entry has numeric `bps` and chronological `months` with `end` in YYYY-MM-DD format and numeric `gross`, `net`, `cost`, `traded`, and `equity`. All returns and costs use decimals. Give each strategy its own display name when exporting. Renaming a Python class or JSON file alone leaves the embedded title unchanged.
 
 ## View results
 
-From `viewer/`, run `npm install` and `npm run dev`, then open the local URL printed by Vite. The page starts with the notebook's 1980–1999 composite. Choose a cost scenario or open a JSON file produced by `export_results` to inspect another strategy. Uploaded files are processed in the browser. Rerunning the notebook refreshes the bundled baseline.
+From `viewer/`, run `npm install` and `npm run dev`, then open the local URL printed by Vite. The page starts with the notebook's 1980–1999 composite. Type a nonnegative cost in basis points (decimals are supported), or choose **Open results** to load another strategy. A rate present in the export uses that account’s exact replay. For another rate, the viewer estimates monthly costs using the 0 bp run’s traded volume (or the first run if 0 bp is absent) and compounds the adjusted returns. For exact results at a custom rate, add it to `costs`, rerun Python and open the new export. Uploaded files are processed in the browser. Rerunning the notebook refreshes the bundled baseline.
 
 The overview, distribution, path and ranking panels adapt the [Prosperity 4 Monte Carlo visualizer](https://github.com/chrispyroberts/imc-prosperity-4/tree/fac270e7ca2c41a396c2ecd06ab9c2b89c405dfe/visualizer/src/pages/montecarlo) to historical monthly returns. The histogram and best/worst months use the selected cost scenario. The path chart compounds 500 reproducible circular block-bootstrap samples over 60 months. Each block contains up to 12 consecutive monthly net returns. The simulated range depends on the historical sample and block length.
