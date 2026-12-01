@@ -14,3 +14,5 @@ jupyter lab CTF_Backtester_Gross_EN.ipynb
 ```
 
 Select **Run → Run All Cells** to reproduce the tables and figures.
+
+Set `cost_rates_bps` in the walk-forward validation cell to compare execution assumptions. Keep 0 for the gross baseline. The defaults of 10 and 50 bp apply per dollar bought or sold. Each rate produces its own monthly ledger with traded value, costs, returns and equity.

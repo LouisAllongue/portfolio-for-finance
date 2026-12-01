@@ -20,3 +20,7 @@ These cutoffs were design choices. The recorded runs contain no grid search over
 We compared the first-ranked feature with the composite over the same validation months and retained the composite after observing its stronger results. We also compared ordinary quintile exits with buffered exits. Their gross annualized Sharpes were 1.80 and 1.74 respectively. We retained ordinary exits. The 10 bp and 50 bp scenarios assessed cost sensitivity. They are assumptions per dollar traded.
 
 The walk-forward design limits look-ahead within each fold. Choosing among strategies after seeing their validation performance can still favor a specification that benefited from sampling noise. The reported 1.80 is a development estimate. Searching across 402 candidates also makes unusually strong historical ICs more likely by chance, and overlapping training windows limit the independence of repeated selections. The 2000–2023 period remains reserved for final evaluation.
+
+### Turnover convention for group review
+
+Use two-sided traded value divided by opening equity. The opening long and short legs together trade twice opening equity. Charge the scenario rate on buys and sells, and include liquidations of stocks leaving the universe. End the simulation at the final mark. Compare gross, 10 bp and 50 bp accounts using identical signals. The positive rates are provisional sensitivity assumptions. The group can revise them after reviewing execution evidence.
