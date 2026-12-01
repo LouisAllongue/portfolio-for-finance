@@ -1,0 +1,10 @@
+{
+  "name": "portfolio-for-finance",
+  "private": true,
+  "scripts": {
+    "postinstall": "npm --prefix viewer ci",
+    "dev": "npm --prefix viewer run dev --",
+    "start": "npm run dev --",
+    "build": "npm --prefix viewer run build"
+  }
+}
