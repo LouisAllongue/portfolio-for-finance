@@ -2,7 +2,7 @@
 
 ## How to launch
 
-From the repository root, install the dashboard dependencies once and start Vite:
+Use Node.js 20.19+ within the 20.x line, or Node.js 22.12 or newer. From the repository root, install the dashboard dependencies once and start Vite:
 
 ```sh
 npm install
